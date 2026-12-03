@@ -11,7 +11,24 @@ function showLibrary(){ $('libraryView').hidden=false;$('playerView').hidden=tru
 function showPlayer(){ $('libraryView').hidden=true;$('playerView').hidden=false;document.title=(book?.name||'Nghe truyện')+' · Nhan Audio';historyPush('player');window.scrollTo({top:0,behavior:'smooth'})}
 function historyPush(view){const v=view==='player'?'#nghe':'#thu-vien';if(location.hash!==v)window.history.replaceState(null,'',v)}
 function setFilter(v){filter=v;document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));$('libraryHeading').textContent=v==='favorites'?'Truyện yêu thích':v==='recent'?'Nghe tiếp':'Thư viện truyện';showLibrary()}
-function renderBooks(){const q=$('searchInput').value.trim().toLocaleLowerCase('vi');let list=books.filter(b=>(esc(b.name)+' '+esc(b.slug)).toLocaleLowerCase('vi').includes(q));if(filter==='favorites')list=list.filter(b=>favorites.includes(bookId(b)));if(filter==='recent')list=list.filter(b=>history[bookId(b)]).sort((a,b)=>(history[bookId(b)]?.updated||0)-(history[bookId(a)]?.updated||0));$('libraryEmpty').hidden=list.length>0||!books.length;$('folderList').replaceChildren();for(const b of list){const id=bookId(b),card=document.createElement('div');card.className='book';const open=document.createElement('button');open.className='book';open.style.cssText='display:block;width:100%;border:0;border-radius:0';open.innerHTML='<div class="book-art" aria-hidden="true">♫</div>';const info=document.createElement('div');info.className='book-info';const name=document.createElement('b');name.textContent=b.name||b.slug||'Truyện không tên';const meta=document.createElement('div');meta.className='book-meta';const sub=document.createElement('span');sub.textContent=history[id]?'▶ Nghe tiếp':'🎧 Nghe truyện';const fav=document.createElement('button');fav.className='heart'+(favorites.includes(id)?' on':'');fav.textContent=favorites.includes(id)?'♥':'♡';fav.setAttribute('aria-label','Thêm hoặc bỏ yêu thích');fav.onclick=e=>{e.stopPropagation();toggleFavorite(id);renderBooks()};meta.append(sub,fav);info.append(name,meta);open.append(info);open.onclick=()=>openBook(b);card.append(open);$('folderList').append(card)}}
+function renderBooks(){
+ const q=$('searchInput').value.trim().toLocaleLowerCase('vi');
+ let list=books.filter(b=>(esc(b.name)+' '+esc(b.slug)).toLocaleLowerCase('vi').includes(q));
+ if(filter==='favorites')list=list.filter(b=>favorites.includes(bookId(b)));
+ if(filter==='recent')list=list.filter(b=>history[bookId(b)]).sort((a,b)=>(history[bookId(b)]?.updated||0)-(history[bookId(a)]?.updated||0));
+ $('libraryEmpty').hidden=list.length>0||!books.length;$('folderList').replaceChildren();
+ for(const b of list){
+  const id=bookId(b),card=document.createElement('article');card.className='book';
+  const open=document.createElement('button');open.className='book-open';open.type='button';open.setAttribute('aria-label','Nghe '+(b.name||b.slug||'truyện'));
+  const art=document.createElement('div');art.className='book-art';art.setAttribute('aria-hidden','true');art.textContent='♫';
+  const info=document.createElement('div');info.className='book-info';
+  const name=document.createElement('b');name.textContent=b.name||b.slug||'Truyện không tên';info.append(name);open.append(art,info);open.onclick=()=>openBook(b);
+  const meta=document.createElement('div');meta.className='book-meta';
+  const sub=document.createElement('button');sub.className='book-resume';sub.type='button';sub.textContent=history[id]?'↗ Nghe tiếp':'↗ Khám phá truyện';sub.onclick=()=>openBook(b);
+  const fav=document.createElement('button');fav.type='button';fav.className='heart'+(favorites.includes(id)?' on':'');fav.textContent=favorites.includes(id)?'♥':'♡';fav.setAttribute('aria-label','Yêu thích '+(b.name||b.slug||'truyện'));fav.setAttribute('aria-pressed',String(favorites.includes(id)));fav.onclick=()=>{toggleFavorite(id);renderBooks()};
+  meta.append(sub,fav);card.append(open,meta);$('folderList').append(card);
+ }
+}
 function toggleFavorite(id){favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];save('favorites',favorites);updateFavorite()}
 function updateFavorite(){if(!book)return;const yes=favorites.includes(bookId(book));$('favoriteCurrent').textContent=yes?'♥ Đã yêu thích':'♡ Lưu yêu thích'}
 async function loadBooks(){ $('libraryLoading').hidden=false;$('libraryError').hidden=true;$('libraryEmpty').hidden=true;try{const data=await api('/api/books');books=Array.isArray(data.books)?data.books:[];$('libraryDescription').textContent=`${books.length} truyện trong thư viện`;renderBooks()}catch(e){$('libraryError').hidden=false;$('libraryErrorText').textContent=e.message;notice('Không tải được danh sách truyện')}finally{$('libraryLoading').hidden=true}}
